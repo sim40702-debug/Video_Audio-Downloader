@@ -2,6 +2,7 @@
   "name": "video-downloader",
   "private": true,
   "description": "Video Downloader: app desktop per Mac e Windows (Tauri)",
+  "nomeVersione": "Staffetta",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",

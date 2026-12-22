@@ -4,6 +4,7 @@
 //
 //   npm run rilascia          -> nuova versione (es. 2.0.0 -> 2.0.1)
 //   npm run rilascia 2.1.0    -> nuova versione 2.1.0
+//   npm run rilascia 2.1.0 Cometa -> versione 2.1.0 chiamata "Cometa"
 //
 // Cambia il numero di versione, fa commit, push e tag.
 // Poi GitHub (.github/workflows/release.yml) compila l'app per
@@ -19,6 +20,7 @@ const cartella = __dirname;
 const fileConfigurazione = path.join(cartella, "src-tauri", "tauri.conf.json");
 const fileCargo = path.join(cartella, "src-tauri", "Cargo.toml");
 const fileCargoLock = path.join(cartella, "src-tauri", "Cargo.lock");
+const filePackage = path.join(cartella, "package.json");
 
 // Esegue un comando e mostra quello che scrive
 function esegui(comando) {
@@ -93,9 +95,17 @@ console.log(`\n=== Nuova versione: ${attuale} -> ${nuova} ===`);
 console.log("\n2) Scrivo la nuova versione...");
 scriviVersione(nuova);
 
+const nome = process.argv[3];
+if (nome) {
+  const pacchetto = JSON.parse(fs.readFileSync(filePackage, "utf8"));
+  pacchetto.nomeVersione = nome;
+  fs.writeFileSync(filePackage, JSON.stringify(pacchetto, null, 2) + "\n");
+  console.log(`Nome della versione: ${nome}`);
+}
+
 console.log("\n3) Commit, push e tag su GitHub...");
 esegui("git add -A");
-esegui(`git commit -m "Versione ${nuova}"`);
+esegui(`git commit -m "Versione ${nuova}${nome ? " - " + nome : ""}"`);
 esegui("git push");
 esegui(`git tag v${nuova}`);
 esegui(`git push origin v${nuova}`);

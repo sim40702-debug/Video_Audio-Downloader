@@ -41,6 +41,8 @@ jobs:
         id: versione
         run: |
           VERSIONE=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          NOME=$(node -p "require('./package.json').nomeVersione || ''")
+          echo "nome=$NOME" >> "$GITHUB_OUTPUT"
           echo "versione=$VERSIONE" >> "$GITHUB_OUTPUT"
           # "manca" = non c'e', "bozza" = tentativo fallito, un numero = quanti file contiene
           STATO=$(gh release view "v$VERSIONE" --json isDraft,assets -q 'if .isDraft then "bozza" else (.assets | length | tostring) end' 2>/dev/null || echo "manca")
@@ -62,13 +64,16 @@ jobs:
         if: steps.versione.outputs.nuova == 'si'
         run: |
           V="${{ steps.versione.outputs.versione }}"
+          NOME="${{ steps.versione.outputs.nome }}"
+          TITOLO="Video Downloader $V"
+          if [ -n "$NOME" ]; then TITOLO="$TITOLO «$NOME»"; fi
           # Tolgo le bozze rimaste da un tentativo fallito
           for VECCHIA in $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft and .tag_name == \"v$V\") | .id"); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$VECCHIA"
           done
           # GitHub risponde subito con il numero (id) della release appena creata
           ID=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="v$V" -f target_commitish="$GITHUB_SHA" -f name="Video Downloader $V" \
+            -f tag_name="v$V" -f target_commitish="$GITHUB_SHA" -f name="$TITOLO" \
             -F draft=true -F generate_release_notes=true --jq .id)
           if [ -z "$ID" ]; then
             echo "Non riesco a creare la release."
